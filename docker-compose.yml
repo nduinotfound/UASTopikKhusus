@@ -1,0 +1,342 @@
+version: '3.8'
+
+services:
+  # ============================================================
+  # Infrastructure
+  # ============================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: smartlearn-postgres
+    environment:
+      POSTGRES_USER: smartlearn
+      POSTGRES_PASSWORD: smartlearn_pass
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
+    networks:
+      - smartlearn-network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U smartlearn']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: smartlearn-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    networks:
+      - smartlearn-network
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: smartlearn-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: smartlearn
+      RABBITMQ_DEFAULT_PASS: smartlearn_pass
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - smartlearn-network
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+  # ============================================================
+  # Backend Services
+  # ============================================================
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: smartlearn-api-gateway
+    ports:
+      - '4000:4000'
+    environment:
+      - NODE_ENV=development
+      - PORT=4000
+      - JWT_SECRET=smartlearn-jwt-secret-change-in-production
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - USER_SERVICE_URL=http://user-service:4002
+      - COURSE_SERVICE_URL=http://course-service:4003
+      - ENROLLMENT_SERVICE_URL=http://enrollment-service:4004
+      - ASSESSMENT_SERVICE_URL=http://assessment-service:4005
+      - PAYMENT_SERVICE_URL=http://payment-service:4006
+      - CERTIFICATE_SERVICE_URL=http://certificate-service:4007
+      - NOTIFICATION_SERVICE_URL=http://notification-service:4008
+      - ANALYTICS_SERVICE_URL=http://analytics-service:4009
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-auth-service
+    ports:
+      - '4001:4001'
+    environment:
+      - NODE_ENV=development
+      - PORT=4001
+      - JWT_SECRET=smartlearn-jwt-secret-change-in-production
+      - JWT_REFRESH_SECRET=smartlearn-jwt-refresh-secret-change-in-production
+      - JWT_EXPIRATION=15m
+      - JWT_REFRESH_EXPIRATION=7d
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_auth
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  user-service:
+    build:
+      context: ./services/user-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-user-service
+    ports:
+      - '4002:4002'
+    environment:
+      - NODE_ENV=development
+      - PORT=4002
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_users
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  course-service:
+    build:
+      context: ./services/course-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-course-service
+    ports:
+      - '4003:4003'
+    environment:
+      - NODE_ENV=development
+      - PORT=4003
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_courses
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  enrollment-service:
+    build:
+      context: ./services/enrollment-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-enrollment-service
+    ports:
+      - '4004:4004'
+    environment:
+      - NODE_ENV=development
+      - PORT=4004
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_enrollments
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  assessment-service:
+    build:
+      context: ./services/assessment-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-assessment-service
+    ports:
+      - '4005:4005'
+    environment:
+      - NODE_ENV=development
+      - PORT=4005
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_assessments
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  payment-service:
+    build:
+      context: ./services/payment-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-payment-service
+    ports:
+      - '4006:4006'
+    environment:
+      - NODE_ENV=development
+      - PORT=4006
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_payments
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+      - STRIPE_SECRET_KEY=sk_test_your_stripe_key
+      - STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  certificate-service:
+    build:
+      context: ./services/certificate-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-certificate-service
+    ports:
+      - '4007:4007'
+    environment:
+      - NODE_ENV=development
+      - PORT=4007
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_certificates
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  notification-service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-notification-service
+    ports:
+      - '4008:4008'
+    environment:
+      - NODE_ENV=development
+      - PORT=4008
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_notifications
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_USER=your-email@gmail.com
+      - SMTP_PASSWORD=your-app-password
+      - SMTP_FROM=noreply@smartlearn.com
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  analytics-service:
+    build:
+      context: ./services/analytics-service
+      dockerfile: Dockerfile
+    container_name: smartlearn-analytics-service
+    ports:
+      - '4009:4009'
+    environment:
+      - NODE_ENV=development
+      - PORT=4009
+      - DATABASE_URL=postgresql://smartlearn:smartlearn_pass@postgres:5432/smartlearn_analytics
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RABBITMQ_URL=amqp://smartlearn:smartlearn_pass@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartlearn-network
+
+  # ============================================================
+  # Frontend
+  # ============================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: smartlearn-frontend
+    ports:
+      - '3000:3000'
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:4000/api
+    depends_on:
+      - api-gateway
+    networks:
+      - smartlearn-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+
+networks:
+  smartlearn-network:
+    driver: bridge
