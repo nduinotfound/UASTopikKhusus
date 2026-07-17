@@ -42,20 +42,26 @@ export class CourseRepository {
     if (filters?.status) where.status = filters.status;
     if (filters?.search) where.title = ILike(`%${filters.search}%`);
 
+    const pageNum = isNaN(Number(page)) || Number(page) < 1 ? 1 : Number(page);
+    const limitNum = isNaN(Number(limit)) || Number(limit) < 1 ? 20 : Number(limit);
+
     const [data, total] = await this.courseRepo.findAndCount({
       where,
-      skip: (page - 1) * limit,
-      take: limit,
+      skip: (pageNum - 1) * limitNum,
+      take: limitNum,
       order: { createdAt: 'DESC' },
     });
     return { data, total };
   }
 
   async findByInstructor(instructorId: string, page = 1, limit = 20) {
+    const pageNum = isNaN(Number(page)) || Number(page) < 1 ? 1 : Number(page);
+    const limitNum = isNaN(Number(limit)) || Number(limit) < 1 ? 20 : Number(limit);
+
     const [data, total] = await this.courseRepo.findAndCount({
       where: { instructorId },
-      skip: (page - 1) * limit,
-      take: limit,
+      skip: (pageNum - 1) * limitNum,
+      take: limitNum,
       order: { createdAt: 'DESC' },
       relations: ['modules'],
     });

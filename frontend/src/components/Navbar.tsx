@@ -22,8 +22,14 @@ export default function Navbar() {
     ? [
         { href: '/dashboard', label: 'Dashboard' },
         { href: '/courses', label: 'Courses' },
+        ...(user.role === 'instructor'
+          ? [{ href: '/dashboard/instructor', label: 'My Courses' }]
+          : []),
         ...(user.role === 'admin'
           ? [{ href: '/dashboard/admin', label: 'Analytics' }]
+          : []),
+        ...(user.role === 'learner'
+          ? [{ href: '/assessments', label: 'Quizzes' }]
           : []),
         { href: '/certificates', label: 'Certificates' },
         { href: '/payments', label: 'Payments' },
@@ -33,6 +39,7 @@ export default function Navbar() {
         { href: '/courses', label: 'Courses' },
         { href: '/#contact', label: 'Contact' },
       ];
+
 
   return (
     <nav className="navbar">
@@ -83,6 +90,19 @@ export default function Navbar() {
                   <span className="role-badge">{user.role}</span>
                 </div>
                 <div className="dropdown-divider"></div>
+                {user.role === 'instructor' && (
+                  <Link href="/dashboard/instructor" className="dropdown-item" onClick={() => setMenuOpen(false)}>
+                    🎓 Instructor Dashboard
+                  </Link>
+                )}
+                {user.role === 'instructor' && (
+                  <Link href="/dashboard/instructor/courses/new" className="dropdown-item" onClick={() => setMenuOpen(false)}>
+                    ＋ Create Course
+                  </Link>
+                )}
+                {(user.role === 'instructor' || user.role === 'admin') && (
+                  <div className="dropdown-divider"></div>
+                )}
                 <button onClick={() => { logout(); }} className="dropdown-item danger">
                   Logout
                 </button>

@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import api from '../../../lib/api';
 import type { CertificateVerification } from '../../../types';
 import Link from 'next/link';
 
-export default function CertificateVerificationPage() {
+function CertificateVerificationContent() {
   const searchParams = useSearchParams();
   const initialCode = searchParams.get('code') || '';
 
@@ -164,5 +164,18 @@ export default function CertificateVerificationPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CertificateVerificationPage() {
+  return (
+    <Suspense fallback={
+      <div className="page-container" style={{ maxWidth: '680px', minHeight: '80vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+        <div className="spinner"></div>
+        <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>Loading verification portal...</p>
+      </div>
+    }>
+      <CertificateVerificationContent />
+    </Suspense>
   );
 }

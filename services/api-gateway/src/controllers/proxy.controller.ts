@@ -34,9 +34,21 @@ export class ProxyController {
     return this.proxyRequest('users', req, res);
   }
 
+  @All('courses')
+  async proxyCoursesBase(@Req() req: Request, @Res() res: Response) {
+    return this.proxyRequest('courses', req, res);
+  }
+
   @All('courses/*')
   async proxyCourses(@Req() req: Request, @Res() res: Response) {
     return this.proxyRequest('courses', req, res);
+  }
+
+  @All('enrollments')
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  async proxyEnrollmentsBase(@Req() req: Request, @Res() res: Response) {
+    return this.proxyRequest('enrollments', req, res);
   }
 
   @All('enrollments/*')
@@ -46,11 +58,25 @@ export class ProxyController {
     return this.proxyRequest('enrollments', req, res);
   }
 
+  @All('assessments')
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  async proxyAssessmentsBase(@Req() req: Request, @Res() res: Response) {
+    return this.proxyRequest('assessments', req, res);
+  }
+
   @All('assessments/*')
   @UseGuards(AuthGuard('jwt'))
   @ApiBearerAuth()
   async proxyAssessments(@Req() req: Request, @Res() res: Response) {
     return this.proxyRequest('assessments', req, res);
+  }
+
+  @All('payments')
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  async proxyPaymentsBase(@Req() req: Request, @Res() res: Response) {
+    return this.proxyRequest('payments', req, res);
   }
 
   @All('payments/*')
@@ -60,14 +86,31 @@ export class ProxyController {
     return this.proxyRequest('payments', req, res);
   }
 
+  @All('certificates')
+  async proxyCertificatesBase(@Req() req: Request, @Res() res: Response) {
+    return this.proxyRequest('certificates', req, res);
+  }
+
   @All('certificates/*')
   async proxyCertificates(@Req() req: Request, @Res() res: Response) {
     return this.proxyRequest('certificates', req, res);
   }
 
+  @All('notifications')
+  async proxyNotificationsBase(@Req() req: Request, @Res() res: Response) {
+    return this.proxyRequest('notifications', req, res);
+  }
+
   @All('notifications/*')
   async proxyNotifications(@Req() req: Request, @Res() res: Response) {
     return this.proxyRequest('notifications', req, res);
+  }
+
+  @All('analytics')
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  async proxyAnalyticsBase(@Req() req: Request, @Res() res: Response) {
+    return this.proxyRequest('analytics', req, res);
   }
 
   @All('analytics/*')
@@ -79,7 +122,7 @@ export class ProxyController {
 
   private async proxyRequest(service: string, req: Request, res: Response) {
     try {
-      const path = req.url.replace(`/api/${service}`, '') || '/';
+      const path = req.path.replace(`/api/${service}`, '') || '/';
       const result = await this.proxyService.forward(
         service,
         req.method,

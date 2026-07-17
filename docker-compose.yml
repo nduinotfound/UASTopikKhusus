@@ -322,6 +322,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api
     container_name: smartlearn-frontend
     ports:
       - '3000:3000'
